@@ -9207,17 +9207,7 @@ def _homeblocks_apply(html, path=''):
         if conf['is_default']:
             # 저장 이력 없음 → 원본 순서 유지, 컬렉션 뒤에 NEW/DROPS → KPOP 기본 삽입
             if 'collections' not in found:
-                # 2026-12 홈 리디자인(컨렉션 섹션 없음): NEW/DROPS 는 건물(space) 앞,
-                # KPOP(새 앨범)은 건물 뒤에 둔다. space 도 없으면 종전처럼 원본 그대로.
-                if 'space' not in found:
-                    return html
-                s0, e0 = found['space']
-                dp = '' if 'drops' in found else _home_drops_html()
-                kp = '' if 'kpop' in found else _home_kpop_html()
-                if not dp and not kp:
-                    return html
-                return (html[:s0] + (dp + '\n\n' if dp else '') + html[s0:e0]
-                        + ('\n\n' + kp if kp else '') + html[e0:])
+                return html
             add = ''
             if 'drops' not in found:
                 dp = _home_drops_html()

@@ -1303,9 +1303,10 @@ async def api_contact(req: Request):
             return {'ok': True, 'existing': True, 'coupon': ex['coupon']}
         return {'ok': True, 'existing': True}
     cid_ = secrets.token_hex(10)
-    first = src.startswith('qr') or src.startswith('visit')
+    # 쿠폰은 매장 QR·/visit 방문 고객에게만. 뉴스레터(하단 구독) 가입은 쿠폰 없이 수신 동의만 받는다.
+    o2o = src.startswith('qr') or src.startswith('visit')
     code = issue_coupon('HOME', 'pct', 10, 30000, 30000, 180, 'first',
-                        'O2O 웰컴 — 첫 온라인 주문 10% (최대 3만원)' if first else '뉴스레터 웰컴 — 첫 주문 10%', cid_)
+                        'O2O 웰컴 — 첫 온라인 주문 10% (최대 3만원)', cid_) if o2o else None
     _run('INSERT INTO mp_contacts(id,created,email,phone,channel,handle,country,lang,source,consent,vid,coupon,unsub,mail_step) '
          'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,0,?)',
          (cid_, _iso(), email or None, None, ch if handle else 'email', handle or None, country, lang, src, 1, vid, code, ''))
@@ -1314,9 +1315,9 @@ async def api_contact(req: Request):
                  str(_touch_from_cookie(req, 'mp_lt').get('m') or '(none)')[:30], src, country, lang,
                  'm' if _is_mobile(req) else 'd', json.dumps({'ch': ch})))
     _ensure_flusher()
-    if email:
+    if email and code:
         threading.Thread(target=welcome_mail, args=(email, lang, code), daemon=True).start()
-    return {'ok': True, 'coupon': code}
+    return {'ok': True, 'coupon': code} if code else {'ok': True}
 
 
 def contact_link_order(oid):
@@ -1485,8 +1486,9 @@ def lifecycle_tick():
         for c in _rows("SELECT * FROM mp_contacts WHERE consent=1 AND unsub=0 AND email IS NOT NULL "
                        "AND created>=? AND created<=?",
                        (iso(now - datetime.timedelta(days=30)), iso(now - datetime.timedelta(days=6)))):
-            if 'd7' in (c.get('mail_step') or '') or _buyer_has_paid(c['email'], c.get('customer_id') or ''):
-                continue
+            if 'd7' in (c.get('mail_step') or '') or not c.get('coupon') \
+                    or _buyer_has_paid(c['email'], c.get('customer_id') or ''):
+                continue   # 쿠폰 리마인드 메일 — 쿠폰 없는 뉴스레터 구독자는 제외
             if _flow_mail('drip7', c['email'], c.get('lang') or 'en', c['id'], '', '/new-drops', c.get('coupon') or ''):
                 _run("UPDATE mp_contacts SET mail_step=?, last_mail=? WHERE id=?",
                      ((c.get('mail_step') or '') + ',d7', _iso(), c['id']))
@@ -2531,9 +2533,9 @@ if(!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(em)){m.style.color='#FFB000';m.textCo
 if(!document.getElementById('mpNlC').checked){m.style.color='#FFB000';m.textContent=(window.mpT||String)('수신 동의에 체크해 주세요');return}
 fetch('/api/contacts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,consent:true,lang:(window.MP_LANG||'ko'),source:'footer'})})
 .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.detail||'error');return d})})
-.then(function(d){m.style.color='#fff';if(!d.coupon){m.textContent=(window.mpT||String)('이미 구독 중인 이메일입니다. 쿠폰은 받은 메일함을 확인해 주세요.');return}
- m.innerHTML=(window.mpT||String)('구독 완료! 첫 주문 쿠폰')+' <b style="color:#FFB000;font-family:monospace;font-size:15px">'+d.coupon+'</b>';
- try{sessionStorage.setItem('mp_cp',d.coupon)}catch(x){}try{window.mpTrack&&mpTrack('generate_lead',{method:'footer'})}catch(x){}})
+.then(function(d){m.style.color='#fff';if(d.existing){m.textContent=(window.mpT||String)('이미 구독 중인 이메일입니다.');return}
+ m.textContent=(window.mpT||String)('구독 완료! 새 드롭 소식을 보내 드릴게요.');
+ try{window.mpTrack&&mpTrack('generate_lead',{method:'footer'})}catch(x){}})
 .catch(function(x){m.style.color='#FFB000';m.textContent=x.message})})}catch(e){}})();</script>'''
 
 _OC_OPTIN = r'''<div id="mpOcOpt" style="max-width:560px;margin:18px auto 0;padding:16px;border:1px solid #E2E0D9;background:#fff;text-align:center;display:none">

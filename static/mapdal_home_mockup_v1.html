@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>맵달SEOUL | K-POP 음반·굿즈·K-FOOD</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{
   --red:#E8332A;        /* 떡볶이 레드 */
@@ -236,6 +236,131 @@ nav.main a.top.drops:hover,nav.main a.top.drops.active-page{border-bottom-color:
 </style>
 </head>
 <body>
+<style id="mpHome2612">
+/* ===== 2026-12 홈 리디자인 — 스테이지 히어로 · 드롭 보드 · 건물 · 분식 · 저널 =====
+   본문 안에 두어 head 끝에 주입되는 brand-system.css 보다 뒤에 적용된다. */
+:root{--disp2:'Inter Tight','IBM Plex Sans KR',sans-serif}
+.mp-live{background:#111110;color:#CFCDC6;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.mp-live-in{max-width:1440px;margin:0 auto;padding:0 48px;height:36px;display:flex;align-items:center;justify-content:space-between;gap:18px;white-space:nowrap;overflow:hidden}
+.mp-live-l{display:flex;gap:22px;align-items:center}
+.mp-live-store{display:inline-flex;align-items:center;gap:8px;color:#fff}
+#mpLiveDot{width:7px;height:7px;border-radius:50%;background:#6E6D67;display:inline-block}
+#mpLiveDot.on{background:#3DDC84;box-shadow:0 0 0 3px rgba(61,220,132,.18)}
+.mp-live-r b{color:#fff;font-weight:500}
+.mp-live-r a{color:var(--amber);margin-left:8px}
+.stage{position:relative;overflow:hidden;background:#050505;color:#fff;min-height:clamp(640px,calc(100vh - 114px),900px)}
+.stage-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 35%;max-width:none}
+.stage-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,5,5,.9) 0%,rgba(5,5,5,.6) 42%,rgba(5,5,5,.18) 72%,rgba(5,5,5,.55) 100%),linear-gradient(0deg,rgba(5,5,5,.9) 0%,rgba(5,5,5,0) 50%)}
+.stage-in{position:relative;z-index:2;max-width:1440px;margin:0 auto;padding:110px 124px 56px 48px;min-height:inherit;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:48px;align-items:end}
+.stage-eyebrow{display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--amber)}
+.stage-eyebrow i{width:36px;height:1px;background:var(--amber)}
+.stage-h{font-family:var(--disp2);font-weight:900;font-size:clamp(56px,7.4vw,124px);line-height:.88;letter-spacing:-.04em;word-spacing:.06em;text-transform:uppercase;margin:20px 0 24px}
+.stage-h em{font-style:normal;color:var(--brand-red,#EE3532)}
+.stage-sub{max-width:540px;font-size:16.5px;line-height:1.7;color:rgba(255,255,255,.84);word-break:keep-all}
+.stage-cta,.fl-cta,.bs-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+.sbtn{display:inline-flex;align-items:center;justify-content:center;height:52px;padding:0 26px;font-family:var(--disp2);font-weight:700;font-size:14px;letter-spacing:.04em;border-radius:2px;transition:background .2s,color .2s,border-color .2s}
+.sbtn.red{background:var(--red);color:#fff}.sbtn.red:hover{background:#B71F18}
+.sbtn.ghost{border:1px solid rgba(255,255,255,.5);color:#fff}.sbtn.ghost:hover{background:#fff;color:var(--ink)}
+.sbtn.line{border:1px solid var(--ink);color:var(--ink)}.sbtn.line:hover{background:var(--ink);color:#fff}
+.stage-facts{display:flex;gap:40px;margin-top:40px;padding-top:20px;border-top:1px solid rgba(255,255,255,.18);max-width:640px}
+.stage-facts b{display:block;font-family:var(--disp2);font-weight:800;font-size:30px;letter-spacing:-.03em}
+.stage-facts span{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:rgba(255,255,255,.55);margin-top:6px}
+.stage-elev{position:absolute;z-index:3;right:48px;bottom:120px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.stage-elev-t{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:rgba(255,255,255,.5);margin-bottom:2px}
+.stage-elev a{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.3);font-family:var(--disp2);font-weight:700;font-size:14px;color:#fff;transition:.2s}
+.stage-elev a:hover{border-color:#fff}
+.stage-elev a.on{background:var(--red);border-color:var(--red)}
+.board{background:rgba(17,17,16,.74);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12);padding:18px 20px 6px}
+.board-top{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.12)}
+.board-top b{font-family:var(--disp2);font-weight:800;font-size:15px;letter-spacing:.04em}
+.board-top span{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:rgba(255,255,255,.55)}
+.brow{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.08);color:#fff}
+.brow:hover b{color:var(--amber)}
+.brow img,.brow .bph{width:54px;height:54px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;color:var(--amber);border:1px dashed rgba(255,255,255,.35);overflow:hidden;text-align:center}
+.brow img{border:0}
+.brow .bt{min-width:0}
+.brow .bt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.38;font-weight:600;transition:color .15s}
+.brow .bt small{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:rgba(255,255,255,.55);margin-top:4px}
+.bchip{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;padding:4px 7px;border-radius:2px;white-space:nowrap}
+.bchip.live{background:var(--red);color:#fff}.bchip.next{background:var(--amber);color:#111}.bchip.win{background:#fff;color:#111}.bchip.end{background:rgba(255,255,255,.12);color:rgba(255,255,255,.72)}
+.board-more{display:flex;justify-content:space-between;padding:14px 0 12px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--amber)}
+.feat-head{display:flex;align-items:center;gap:16px;padding:14px 48px;background:var(--red);color:#fff;font-family:var(--mono);font-size:11px;letter-spacing:.14em}
+.feat-k{background:#111;padding:4px 8px}
+.feat-t{flex:1}
+.feat-head a{color:#fff}
+html body section .sec-head h2,html body .fl-h{font-family:var(--disp2);font-weight:900;font-size:clamp(40px,4.8vw,72px);line-height:.94;letter-spacing:-.04em;word-spacing:.08em;text-transform:uppercase}
+html body section{padding-top:112px;padding-bottom:112px}
+html body .sec-head{margin-bottom:44px}
+html body .sec-head .more{font-family:var(--disp2)}
+html body .floor-sec{background:#111110}
+html body .floor-wrap{padding:112px 48px;grid-template-columns:5fr 7fr;align-items:stretch;gap:56px}
+html body .floor-wrap .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--amber)}
+html body .floor-wrap h2.fl-h{color:#fff;margin:14px 0 18px}
+html body .floor-wrap .desc{color:rgba(255,255,255,.6);margin-bottom:28px;word-break:keep-all}
+html body .building{gap:0}
+html body .floor{background:transparent;border:0;border-top:1px solid rgba(255,255,255,.14);padding:18px 4px;gap:22px}
+html body .floor .no{font-family:var(--disp2);font-weight:900;font-size:44px;letter-spacing:-.05em;line-height:.85;width:76px;color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.45)}
+html body .floor .nm{font-size:17px;font-weight:600;color:#fff}
+html body .floor .en{color:rgba(255,255,255,.45)}
+html body .floor:hover,html body .floor.active{background:transparent;border-color:rgba(255,255,255,.14);transform:none}
+html body .floor:hover .no{color:transparent;-webkit-text-stroke-color:#fff}
+html body .floor.active .no{color:var(--red);-webkit-text-stroke:0}
+html body .floor.active .en{color:var(--amber)}
+html body .floor-cap{text-align:left;margin-top:18px;color:rgba(255,255,255,.4)}
+.fl-view{position:relative;min-height:560px;overflow:hidden;background:#1b1b1a}
+.fl-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s;max-width:none}
+.fl-img.on{opacity:1}
+html body .fl-view .floor-info{position:absolute;left:0;right:0;bottom:0;margin:0;border:0;padding:72px 28px 26px;background:linear-gradient(0deg,rgba(5,5,5,.9),rgba(5,5,5,0));min-height:0}
+html body .fl-view .floor-info p{max-width:560px}
+html body #kfood{max-width:none;background:#FBE7C6;padding-left:0;padding-right:0}
+.bs-grid{max-width:1440px;margin:0 auto;padding:0 48px;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.bs-img{background:#F5D29B;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.bs-img img{width:100%;height:100%;object-fit:contain;padding:40px}
+.bs-txt .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--red)}
+.bs-ko{font-family:var(--disp);font-weight:400;font-size:clamp(56px,6.4vw,92px);line-height:1;color:var(--red);margin-top:16px}
+.bs-en{font-family:var(--disp2);font-weight:900;font-size:clamp(24px,2.4vw,34px);letter-spacing:-.03em;margin-top:10px}
+.bs-p{font-size:16px;line-height:1.75;color:#5A4A37;margin:20px 0 26px;max-width:460px;word-break:keep-all}
+.bs-menu{list-style:none;border-top:1px solid rgba(0,0,0,.15);max-width:520px}
+.bs-menu li{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid rgba(0,0,0,.15);font-family:var(--disp2);font-weight:700;font-size:15px}
+.bs-menu li span:last-child{font-family:var(--mono);font-weight:400;font-size:11px;letter-spacing:.12em;color:#7A6650}
+.j-img{display:block;aspect-ratio:4/3;overflow:hidden;margin-bottom:18px;background:#eee}
+.j-img img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.j-card:hover .j-img img{transform:scale(1.04)}
+html body .j-card{border-top:0;padding-top:0}
+html body .j-card h3{font-family:var(--disp2),var(--body);font-weight:800;font-size:21px;letter-spacing:-.02em;line-height:1.3}
+html body #mpNl{background:var(--red)!important;border-top:0!important;padding:0!important;max-width:none!important}
+html body #journal{padding-top:112px!important}
+html body #mpNl>div{max-width:1440px!important;padding:64px 48px!important}
+html body #mpNl>div>div:first-child>div:first-child{color:#fff!important;opacity:.85}
+html body #mpNl>div>div:first-child>div:nth-child(2){font-family:var(--disp2),var(--body)!important;font-weight:900;font-size:clamp(28px,3.2vw,44px)!important;letter-spacing:-.03em;line-height:1.1!important}
+html body #mpNl>div>div:first-child>div:nth-child(3){color:rgba(255,255,255,.88)!important;font-size:14px!important}
+html body #mpNl button[type=submit]{background:#111!important}
+html body #mpNl label{color:rgba(255,255,255,.88)!important}
+@media(max-width:1100px){
+ .stage-in{grid-template-columns:1fr;padding:72px 22px 28px;gap:28px}
+ .stage-elev{display:none}
+ .stage-shade{background:linear-gradient(0deg,rgba(5,5,5,.95) 0%,rgba(5,5,5,.72) 60%,rgba(5,5,5,.45) 100%)}
+ .stage-facts{gap:22px}.stage-facts b{font-size:22px}
+ .mp-live-in{padding:0 20px}.mp-live-addr,.mp-live-r a{display:none}
+ html body .floor-wrap{grid-template-columns:1fr;padding:80px 22px}
+ .fl-view{min-height:340px}
+ .bs-grid{grid-template-columns:1fr;padding:0 22px;gap:32px}
+ .feat-head{padding:12px 20px}.feat-t{display:none}
+ html body #mpNl>div{padding:48px 22px!important}
+}
+@media(max-width:640px){
+ .mp-live-r{display:none}
+ html body #journal{padding-top:72px!important}
+ html body section{padding-top:72px;padding-bottom:72px}
+ .stage-h{font-size:clamp(46px,13vw,64px)}
+ .stage-sub{font-size:15px}
+ .sbtn{height:48px;padding:0 20px;font-size:13px}
+ .stage-facts{gap:18px}.stage-facts b{font-size:18px}
+ .stage-facts span{font-size:9px;letter-spacing:.08em}
+ html body .floor .no{font-size:34px;width:58px}
+}
+@media (prefers-reduced-motion:reduce){.fl-img,.j-img img{transition:none}}
+</style>
 <!-- 헤더 + 메가메뉴 -->
 <header>
   <div class="header-inner">
@@ -257,21 +382,56 @@ nav.main a.top.drops:hover,nav.main a.top.drops.active-page{border-bottom-color:
   </div>
 </header>
 
-<!-- LED 드롭 티커 -->
-<div class="ticker" aria-label="드롭 일정">
-  <div class="ticker-track">
-    <span>NEXT DROP <b>07.11 SAT 12:00 KST</b> — SUMMER DROP 07</span>
-    <span>팬사인회 응모 <b>07.09 마감</b> — 네온서울 성수 팬미팅</span>
-    <span>LIVE <b>매주 금 20:00</b> — 맵달APP · TikTok Shop · YouTube</span>
-    <span>NEW <b>ONLINE NOW</b> — 맵달 KIMBAP 6종 · 맵달 BOWL 6종</span>
-    <span>NEXT DROP <b>07.11 SAT 12:00 KST</b> — SUMMER DROP 07</span>
-    <span>팬사인회 응모 <b>07.09 마감</b> — 네온서울 성수 팬미팅</span>
-    <span>LIVE <b>매주 금 20:00</b> — 맵달APP · TikTok Shop · YouTube</span>
-    <span>NEW <b>ONLINE NOW</b> — 맵달 KIMBAP 6종 · 맵달 BOWL 6종</span>
+<!-- 2026-12 홈 리디자인: 라이브 상태 바 (고정 문구 티커 대체 — KST 시계 · 영업시간 · 드롭 상태는 /api/drops 자동) -->
+<div class="mp-live" id="mpLive" aria-label="매장·드롭 상태">
+  <div class="mp-live-in">
+    <div class="mp-live-l">
+      <span class="mp-live-store"><i id="mpLiveDot"></i>SEONGSU 11:00–21:00</span>
+      <span id="mpLiveClock">SEOUL --:-- KST</span>
+      <span class="mp-live-addr">5, SEONGSUI-RO 16-GIL</span>
+    </div>
+    <div class="mp-live-r"><span id="mpLiveDrop">NEXT DROP · TBA</span> <a href="#mpNl" id="mpLiveCta">드롭 알림 받기 →</a></div>
   </div>
 </div>
 
-<!-- 히어로 슬라이더 -->
+<!-- 2026-12 홈 리디자인: 스테이지 히어로 (건물 = 무대) + 드롭 보드 -->
+<div class="stage" id="mpStage">
+  <img class="stage-bg" src="/space/floor-1f.webp" alt="" fetchpriority="high" decoding="async">
+  <div class="stage-shade" aria-hidden="true"></div>
+  <nav class="stage-elev" aria-label="FLOOR GUIDE">
+    <span class="stage-elev-t">FLOOR</span>
+    <a href="#space" data-floor="4F" aria-label="4F STORE">4F</a>
+    <a href="#space" data-floor="3F" aria-label="3F EXHIBIT">3F</a>
+    <a href="#space" data-floor="2F" aria-label="2F PERFORMANCE">2F</a>
+    <a href="#space" data-floor="1F" aria-label="1F IMMERSE" class="on">1F</a>
+  </nav>
+  <div class="stage-in">
+    <div class="stage-copy">
+      <div class="stage-eyebrow"><i></i>MAPDAL SEOUL · SEONGSU · 825PY</div>
+      <h1 class="stage-h">Not a store,<br><em>a stage.</em></h1>
+      <p class="stage-sub">성수 연무장길 한 건물, 네 개 층의 팬 경험. 앨범을 사고, 무대를 보고, 전시를 걷고, 분식으로 마무리하는 곳. 서울에 오지 못해도 온라인으로 같은 드롭에 참여하세요.</p>
+      <div class="stage-cta">
+        <a class="sbtn red" href="/new-drops">드롭 전체 보기 →</a>
+        <a class="sbtn ghost" href="#space">건물 둘러보기</a>
+      </div>
+      <div class="stage-facts">
+        <div><b>4</b><span>FLOORS · 1F–4F</span></div>
+        <div><b>825</b><span>PYEONG · ≈2,700㎡</span></div>
+        <div><b>KO·EN·JA·ZH</b><span>SHOP FROM ANYWHERE</span></div>
+      </div>
+    </div>
+    <aside class="board" aria-label="DROP BOARD">
+      <div class="board-top"><b>DROP BOARD</b><span id="mpBoardClock">KST</span></div>
+      <div class="board-rows" id="mpBoardRows">
+        <a class="brow" href="#mpNl"><span class="bph">TBA</span><span class="bt"><b>다음 드롭 공개 예정</b><small>NEW DROPS · FANSIGN · LUCKY DRAW</small></span><span class="bchip next">NEXT</span></a>
+      </div>
+      <a class="board-more" href="/new-drops"><span>ALL EVENTS</span><span>→</span></a>
+    </aside>
+  </div>
+</div>
+
+<!-- 히어로 슬라이더 (관리자 배너 · /api/hero) -->
+<div class="feat-head"><span class="feat-k">ON STAGE</span><span class="feat-t">FEATURED DROPS &amp; RELEASES</span><a href="/new-drops">ALL EVENTS →</a></div>
 <div class="hero mzh" id="mzHero" role="region" aria-roledescription="carousel" aria-label="메인 배너">
   <div class="mzh-track" id="mzhTrack"></div>
 
@@ -752,35 +912,56 @@ fetch("/api/hero",{cache:"no-store"})
 <!-- 플로어 가이드 (시그니처) -->
 <div class="floor-sec" id="space">
   <div class="floor-wrap">
-    <div>
-      <div class="kicker" style="font-family:var(--mono);font-size:11px;letter-spacing:.16em">MAPDAL SEOUL · NOT A STORE, A STAGE</div>
-      <h2>하나의 건물,<br>완성되는 팬 경험</h2>
+    <div class="fl-left">
+      <div class="kicker">THE BUILDING · YEONMUJANG-GIL</div>
+      <h2 class="fl-h">One building.<br>Four stages.</h2>
       <p class="desc">성수동 연무장길의 중심, 총 825평. 1F부터 4F까지 팬 경험의 네 단계 — 몰입, 퍼포먼스, 전시, 구매 — 가 끊김 없이 수직으로 이어집니다. 층을 눌러 확인하세요.</p>
-      <div class="floor-info" id="floorInfo">
-        <h4><small>2F</small>퍼포먼스 — 퍼포먼스 팬덤홀</h4>
-        <p>무대장치·무대조명·고출력 스피커를 갖춘 공연 공간. 팬사인회·쇼케이스·리스닝파티가 이곳에서 열립니다.</p>
-      </div>
-    </div>
-    <div>
       <div class="building" role="list">
-        
-        <div class="floor" role="listitem" data-t="구매 — KPOPTOGETHER × 맵달SEOUL" data-n="4F" data-d="운영 중인 공식 오프라인 앨범·MD 스토어. 앨범과 MD를 직접 손에 쥐는 팬 여정의 마지막 단계입니다.">
+        <div class="floor" role="listitem" data-img="/space/floor-4f.webp" data-t="구매 — KPOPTOGETHER × 맵달SEOUL" data-n="4F" data-d="운영 중인 공식 오프라인 앨범·MD 스토어. 앨범과 MD를 직접 손에 쥐는 팬 여정의 마지막 단계입니다.">
           <span class="no">4F</span><span class="nm">구매 · 앨범/MD 스토어</span><span class="en">STORE</span>
         </div>
-        <div class="floor" role="listitem" data-t="전시 — 전시 팬덤홀" data-n="3F" data-d="IP의 세계관을 전시로 펼치는 공간. 압도적인 집객으로 팬과 브랜드가 한곳에 모입니다.">
+        <div class="floor" role="listitem" data-img="/space/floor-3f.webp" data-t="전시 — 전시 팬덤홀" data-n="3F" data-d="IP의 세계관을 전시로 펼치는 공간. 압도적인 집객으로 팬과 브랜드가 한곳에 모입니다.">
           <span class="no">3F</span><span class="nm">전시 팬덤홀</span><span class="en">EXHIBIT</span>
         </div>
-        <div class="floor active" role="listitem" data-t="퍼포먼스 — 퍼포먼스 팬덤홀" data-n="2F" data-d="무대장치·무대조명·고출력 스피커를 갖춘 공연 공간. 팬사인회·쇼케이스·리스닝파티가 이곳에서 열립니다.">
+        <div class="floor" role="listitem" data-img="/space/floor-2f.webp" data-t="퍼포먼스 — 퍼포먼스 팬덤홀" data-n="2F" data-d="무대장치·무대조명·고출력 스피커를 갖춘 공연 공간. 팬사인회·쇼케이스·리스닝파티가 이곳에서 열립니다.">
           <span class="no">2F</span><span class="nm">퍼포먼스 팬덤홀</span><span class="en">PERFORMANCE</span>
         </div>
-        <div class="floor" role="listitem" data-t="몰입 — 맵달STATION" data-n="1F" data-d="행잉 LED와 고출력 사운드, 조명이 만드는 몰입형 미디어홀. IP의 영상과 음악이 공간 전체를 채우는 경험의 입구입니다.">
+        <div class="floor active" role="listitem" data-img="/space/floor-1f.webp" data-t="몰입 — 맵달STATION" data-n="1F" data-d="행잉 LED와 고출력 사운드, 조명이 만드는 몰입형 미디어홀. IP의 영상과 음악이 공간 전체를 채우는 경험의 입구입니다.">
           <span class="no">1F</span><span class="nm">맵달STATION</span><span class="en">IMMERSE</span>
         </div>
       </div>
-      <div class="floor-cap">몰입 → 퍼포먼스 → 전시 → 구매 · 성수동 연무장길 · 825PY</div>
+      <div class="floor-cap">IMMERSE → PERFORM → EXHIBIT → SHOP · 825PY</div>
+      <div class="fl-cta"><a class="sbtn red" href="/mapdal-seoul">공간 자세히 보기</a><a class="sbtn ghost" href="/partnership">파트너십 문의</a></div>
+    </div>
+    <div class="fl-view" id="floorView">
+      <img class="fl-img on" src="/space/floor-1f.webp" alt="1F MAPDAL STATION" loading="lazy" decoding="async" id="floorImg">
+      <div class="floor-info" id="floorInfo">
+        <h4><small>1F</small>몰입 — 맵달STATION</h4>
+        <p>행잉 LED와 고출력 사운드, 조명이 만드는 몰입형 미디어홀. IP의 영상과 음악이 공간 전체를 채우는 경험의 입구입니다.</p>
+      </div>
     </div>
   </div>
 </div>
+
+
+<!-- 맵달분식 (K-FOOD) -->
+<section id="kfood">
+  <div class="bs-grid">
+    <div class="bs-img"><img src="/img/e/9a03f6d1d9a6.webp" alt="MAPDAL BUNSIK" loading="lazy" decoding="async"></div>
+    <div class="bs-txt">
+      <div class="kicker">AFTER THE SHOW · K-BUNSIK DINING</div>
+      <h2 class="bs-ko">맵달분식</h2>
+      <div class="bs-en">MAPDAL BUNSIK</div>
+      <p class="bs-p">떡볶이와 김밥을 중심으로 한 K-분식 다이닝. 공연이 끝나면 매장에서, 집에서는 온라인으로 같은 맛을.</p>
+      <ul class="bs-menu">
+        <li><span>TTEOKBOKKI CUP</span><span>ORIGINAL · CHEESE</span></li>
+        <li><span>MAPDAL KIMBAP</span><span>6 KINDS</span></li>
+        <li><span>MAPDAL BOWL</span><span>RICE BOWL</span></li>
+      </ul>
+      <div class="bs-cta"><a class="sbtn red" href="/shop?cat=kfood">K-FOOD 쇼핑 →</a><a class="sbtn line" href="/mapdal-seoul">매장 안내</a></div>
+    </div>
+  </div>
+</section>
 
 
 <!-- 저널 -->
@@ -788,22 +969,25 @@ fetch("/api/hero",{cache:"no-store"})
   <div class="sec-head">
     <div>
       <div class="kicker">JOURNAL & LIVE</div>
-      <h2>성수에서 온 이야기</h2>
+      <h2>Stories from Seongsu</h2>
     </div>
     <a class="more" href="/journal">전체 보기 →</a>
   </div>
   <div class="journal-grid">
     <a class="j-card" href="/journal">
+      <span class="j-img"><img src="/space/floor-3f.webp" alt="" loading="lazy" decoding="async"></span>
       <span class="cat live">LIVE REPLAY</span>
       <h3>Drop 06 라이브 다시보기 — 완판까지 47분</h3>
       <p>지난주 금요일 라이브의 하이라이트와 품목별 재입고 일정.</p>
     </a>
     <a class="j-card" href="/journal">
+      <span class="j-img"><img src="/space/floor-4f.webp" alt="" loading="lazy" decoding="async"></span>
       <span class="cat">EDITORIAL</span>
       <h3>성수동 골목이 K-컬처의 물류가 되기까지</h3>
       <p>공장 지대에서 팬덤의 성지가 된 동네, 그리고 맵달이 여기 있는 이유.</p>
     </a>
     <a class="j-card" href="/journal">
+      <span class="j-img"><img src="/img/e/da8e517f9d09.webp" alt="" loading="lazy" decoding="async"></span>
       <span class="cat">BEHIND</span>
       <h3>분식이 국경을 넘는 법 — 콜드체인의 뒷이야기</h3>
       <p>냉동김밥 한 줄이 LA의 식탁에 오르기까지의 여정.</p>
@@ -826,20 +1010,70 @@ fetch("/api/hero",{cache:"no-store"})
   </footer>
 
 <script>
-// 플로어 가이드 인터랙션
-const floors=document.querySelectorAll('.floor');
-const info=document.getElementById('floorInfo');
-floors.forEach(f=>{
-  const activate=()=>{
-    floors.forEach(x=>x.classList.remove('active'));
-    f.classList.add('active');
-    info.innerHTML='<h4><small>'+f.dataset.n+'</small>'+f.dataset.t+'</h4><p>'+f.dataset.d+'</p>';
-  };
-  f.addEventListener('mouseenter',activate);
-  f.addEventListener('click',activate);
-  f.addEventListener('focus',activate);
-  f.setAttribute('tabindex','0');
-});
+// 플로어 가이드 인터랙션 (2026-12: 층별 사진 뷰 + 히어로 엘리베이터 연동)
+(function(){
+  var floors=document.querySelectorAll('.floor'),info=document.getElementById('floorInfo'),
+      img=document.getElementById('floorImg'),elev=document.querySelectorAll('.stage-elev a');
+  function activate(f){
+    floors.forEach(function(x){x.classList.toggle('active',x===f)});
+    if(info)info.innerHTML='<h4><small>'+f.dataset.n+'</small>'+f.dataset.t+'</h4><p>'+f.dataset.d+'</p>';
+    if(img&&f.dataset.img&&img.getAttribute('src')!==f.dataset.img){img.classList.remove('on');
+      var n=new Image();n.onload=function(){img.src=f.dataset.img;img.alt=f.dataset.n;img.classList.add('on')};n.src=f.dataset.img;}
+    elev.forEach(function(a){a.classList.toggle('on',a.dataset.floor===f.dataset.n)});
+  }
+  floors.forEach(function(f){
+    var go=function(){activate(f)};
+    f.addEventListener('mouseenter',go);f.addEventListener('click',go);f.addEventListener('focus',go);
+    f.setAttribute('tabindex','0');
+  });
+  elev.forEach(function(a){a.addEventListener('click',function(){
+    for(var i=0;i<floors.length;i++)if(floors[i].dataset.n===a.dataset.floor){activate(floors[i]);break}
+  })});
+})();
+</script>
+<script>
+// 2026-12 홈 리디자인: 라이브 바 + 드롭 보드 (/api/drops · 실패 시 기본 문구 유지)
+(function(){
+  function $(id){return document.getElementById(id)}
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function kst(){var d=new Date(Date.now()+9*3600*1000);return {h:d.getUTCHours(),m:d.getUTCMinutes()}}
+  function pad(n){return (n<10?'0':'')+n}
+  function tick(){var t=kst(),s=pad(t.h)+':'+pad(t.m);
+    if($('mpLiveClock'))$('mpLiveClock').textContent='SEOUL '+s+' KST';
+    if($('mpBoardClock'))$('mpBoardClock').textContent=s+' KST';
+    var dot=$('mpLiveDot');if(dot)dot.className=(t.h>=11&&t.h<21)?'on':'';}
+  tick();setInterval(tick,15000);
+  function md(s){var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(s||'');return m?{d:m[2]+'.'+m[3],t:m[4]+':'+m[5]}:null}
+  function href(c){return (c.announce==='ANNOUNCED'||c.announce==='RESERVED')?'/new-drops?id='+c.id+'&view=winners':'/new-drops?id='+c.id}
+  function row(c){var st=c.status,chip,meta,s=md(c.sales_start),e=md(c.sales_end),a=md(c.announce_at);
+    if(st==='ON_SALE'){chip='<span class="bchip live">LIVE</span>';meta=(e?'ENDS '+e.d+' '+e.t:'ON SALE')}
+    else if(st==='UPCOMING'){chip='<span class="bchip next">SOON</span>';meta=s?'OPENS '+s.d+' '+s.t:'COMING SOON'}
+    else if(c.announce==='ANNOUNCED'){chip='<span class="bchip win">WINNERS</span>';meta=a?'ANNOUNCED '+a.d:'WINNERS'}
+    else{chip='<span class="bchip end">ENDED</span>';meta=(s&&e)?s.d+'–'+e.d:(e?'ENDED '+e.d:'ENDED')}
+    var th=c.image?'<img src="'+esc(c.image)+'" alt="" loading="lazy" decoding="async">':'<span class="bph">'+esc((c.artist||'MAPDAL').slice(0,6))+'</span>';
+    return '<a class="brow" href="'+href(c)+'">'+th+'<span class="bt"><b>'+esc(c.title)+'</b><small>'+esc(meta)+'</small></span>'+chip+'</a>'}
+  var Q=['ON_SALE','UPCOMING','WINNER_ANNOUNCEMENT','ENDED'];
+  Promise.all(Q.map(function(s){return fetch('/api/drops?status='+s,{cache:'no-store'}).then(function(r){return r.ok?r.json():{rows:[]}}).catch(function(){return {rows:[]}})}))
+  .then(function(res){
+    var seen={},list=[],live=[],soon=[];
+    res.forEach(function(r,i){(r&&r.rows||[]).forEach(function(c){if(!c||seen[c.id])return;seen[c.id]=1;
+      if(c.status!==Q[i]&&!(Q[i]==='WINNER_ANNOUNCEMENT'))return;list.push(c);
+      if(c.status==='ON_SALE')live.push(c);if(c.status==='UPCOMING')soon.push(c);})});
+    live.sort(function(a,b){return (a.sales_end||'').localeCompare(b.sales_end||'')});
+    soon.sort(function(a,b){return (a.sales_start||'').localeCompare(b.sales_start||'')});
+    var rest=list.filter(function(c){return c.status!=='ON_SALE'&&c.status!=='UPCOMING'})
+      .sort(function(a,b){return (b.sales_end||'').localeCompare(a.sales_end||'')});
+    var picks=live.concat(soon).concat(rest).slice(0,4);
+    var box=$('mpBoardRows');
+    if(box&&picks.length){
+      var h='';if(!live.length&&!soon.length)h=box.innerHTML;
+      for(var i=0;i<picks.length&&i<(h?3:4);i++)h+=row(picks[i]);
+      box.innerHTML=h;}
+    var ld=$('mpLiveDrop');if(!ld)return;
+    if(live.length){var e=md(live[0].sales_end);ld.innerHTML='<b>LIVE</b> · '+esc(live[0].artist||live[0].title)+(e?' · ENDS '+e.d+' '+e.t+' KST':'');}
+    else if(soon.length){var s=md(soon[0].sales_start);ld.innerHTML='NEXT DROP · <b>'+(s?s.d+' '+s.t+' KST':'SOON')+'</b> · '+esc(soon[0].artist||soon[0].title);}
+  });
+})();
 </script>
 <script>(function(){try{var c=JSON.parse(localStorage.getItem('mapdal_cart')||'[]').reduce(function(a,i){return a+i.q},0);var el=document.querySelector('.util .cart');if(el)el.textContent='CART · '+c;}catch(e){}})();</script>
 </body>

@@ -2519,7 +2519,7 @@ _NL_BAND = r'''<section id="mpNl" aria-label="Drop alerts" style="background:#14
 <div style="max-width:1180px;margin:0 auto;padding:28px 16px;display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap">
 <div style="flex:1 1 320px"><div style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:#FFB000">DROP ALERTS · WORLDWIDE</div>
 <div style="font-family:'Black Han Sans',sans-serif;font-size:26px;line-height:1.2;margin:6px 0 4px">새 드롭·팬사인회 소식을 가장 먼저</div>
-<div style="font-size:13px;color:#bbb">구독하면 첫 주문 10% 쿠폰을 바로 드립니다 · 언제든 수신거부</div></div>
+<div style="font-size:13px;color:#bbb">언제든 수신거부</div></div>
 <form id="mpNlF" style="flex:1 1 360px;display:flex;flex-wrap:wrap;gap:8px" novalidate>
 <input id="mpNlE" type="email" autocomplete="email" inputmode="email" placeholder="이메일 주소" aria-label="이메일 주소" required style="flex:1 1 200px;font:inherit;font-size:16px;padding:12px;border:0;min-width:0">
 <button type="submit" style="font:700 14px inherit;background:#DC2B24;color:#fff;border:0;padding:0 18px;min-height:46px;cursor:pointer">구독하기</button>

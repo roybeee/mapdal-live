@@ -2120,6 +2120,12 @@ try:
 except Exception as _e:
     print('shipfee load skipped:', _e)
 try:
+    # SEUNG SU LOUNGE 물품보관함 현황(조회 전용) — admin_v2 catch-all 보다 먼저 등록
+    from lounge import lounge_router
+    app.include_router(lounge_router)
+except Exception as _e:
+    print('lounge load skipped:', _e)
+try:
     from unified_inventory import inventory_router
     app.include_router(inventory_router)
     from admin_v2 import admin_router

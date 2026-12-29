@@ -11,6 +11,7 @@ v2 전체 기능 + ① 고객(회원) CRM  ② 알림톡/SMS 발송(솔라피)  
  SOLAPI_PF_ID(카카오채널 pfId — 알림톡용). 미설정 시 발송 대신 로그만 기록(DRY).
 """
 import os, re, sys, json, sqlite3, base64, hashlib, hmac, secrets, datetime, time, socket, calendar, threading
+import lounge
 import urllib.request, urllib.error, urllib.parse
 from fastapi import APIRouter, HTTPException, Request, Body, UploadFile, File
 from fastapi.responses import HTMLResponse, Response, JSONResponse, RedirectResponse
@@ -12719,6 +12720,7 @@ _SEO_PAGE_DESC = {
     '/collection-archive': '지난 시즌 컬렉션 아카이브 — MAPDAL SEOUL.',
     '/journal': '맵달 저널 — 성수 플래그십 소식, 드롭 비하인드, K-컬처 스토리.',
     '/mapdal-seoul': '맵달SEOUL 성수 플래그십 — 서울 성동구 성수이로16길 5, 825평 K-컬처 복합공간. 미디어홀·팬덤홀·KPOPTOGETHER 앨범 스토어, 매일 11:00–21:00.',
+    '/seung-su-lounge': 'SEUNG SU LOUNGE 물품보관함 — 맵달SEOUL 성수 보관함 실시간 빈 칸 현황과 이용 요금 안내. 소형 2,000원·대형 3,000원(10시간).',
     '/gift-sets': '맵달 기프트 세트 — 선물하기 좋은 굿즈·K-FOOD 패키지 모음. MAPDAL SEOUL.',
     '/seongsu-limited': '성수 한정 — 맵달SEOUL 플래그십에서만 만나는 리미티드 에디션.',
     '/support': 'MAPDAL SEOUL 고객센터 — 주문·배송·교환/반품 안내와 1:1 문의.',
@@ -13059,6 +13061,8 @@ def _brand_apply(html):
     """Attach the shared wordmark and white-canvas brand system once per document."""
     if '<head' not in html[:4000].lower():
         return html
+    # SEUNG SU LOUNGE(물품보관함) 메뉴·푸터 링크 — /p/ 상세·/account 도 이 함수를 거치므로 여기서 한 번에 넣는다.
+    html = lounge.nav_apply(html)
     # 워드마크 서버 치환 — 종전엔 brand-system.js 가 로드 후 바꿔 '텍스트 로고 → 이미지' 깜빡임·레이아웃 이동이 났다.
     if 'MAPDAL<' in html or 'MAPDAL <' in html:
         html = _LOGO_TEXT_RE.sub(lambda m: '<%s class="logo mapdal-wordmark"%s aria-label="MAPDAL SEOUL">%s</%s>'

@@ -12718,6 +12718,7 @@ _SEO_PAGE_DESC = {
     '/collection-sports-day': '스포츠 데이 컬렉션 — 볼캡·타월 등 응원 굿즈. MAPDAL SEOUL.',
     '/collection-archive': '지난 시즌 컬렉션 아카이브 — MAPDAL SEOUL.',
     '/journal': '맵달 저널 — 성수 플래그십 소식, 드롭 비하인드, K-컬처 스토리.',
+    '/locker': '성수 물품보관함 맵달SEOUL LOCKER — 1층 무인 보관함 332칸, 실시간 빈 칸 확인, 2시간 1,000원부터. 서울 성동구 성수이로16길 5.',
     '/mapdal-seoul': '맵달SEOUL 성수 플래그십 — 서울 성동구 성수이로16길 5, 825평 K-컬처 복합공간. 미디어홀·팬덤홀·KPOPTOGETHER 앨범 스토어, 매일 11:00–21:00.',
     '/gift-sets': '맵달 기프트 세트 — 선물하기 좋은 굿즈·K-FOOD 패키지 모음. MAPDAL SEOUL.',
     '/seongsu-limited': '성수 한정 — 맵달SEOUL 플래그십에서만 만나는 리미티드 에디션.',
@@ -13722,6 +13723,11 @@ def _inject_auth(html, path='', uid=None):
     html = _order_complete_apply(html)
     html = _homeblocks_apply(html, path)
     html, patched = _patch_legacy_footer(html)
+    try:
+        import locker
+        html = locker.apply(html, path)            # 상단 메뉴·푸터 LOCKER · /locker 요금표 (멱등)
+    except Exception:
+        pass
     html = _seo_apply(html, path, uid)
     html = _inject_og(html)
     html = _brand_apply(html)

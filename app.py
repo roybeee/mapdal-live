@@ -2120,6 +2120,12 @@ try:
 except Exception as _e:
     print('shipfee load skipped:', _e)
 try:
+    # 물품보관함(/api/locker/* · /admin/api/locker/*) — admin_v2 catch-all 보다 먼저 등록
+    from locker import locker_router
+    app.include_router(locker_router)
+except Exception as _e:
+    print('locker load skipped:', _e)
+try:
     from unified_inventory import inventory_router
     app.include_router(inventory_router)
     from admin_v2 import admin_router

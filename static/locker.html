@@ -439,10 +439,25 @@ table.lk-tb td.w{text-align:right;font-weight:700;font-variant-numeric:tabular-n
 .lk-steps>div::before{counter-increment:s;content:counter(s);display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;background:var(--red);color:#fff;font-weight:700;margin-bottom:10px}
 .lk-steps b{display:block;margin-bottom:4px}
 .lk-steps span{font-size:13.5px;color:#5E5D57}
+.page-hero.lk-hero{position:relative;overflow:hidden;padding:120px 48px 96px;background:#111 url(/space/locker-building.jpg) center 78%/cover no-repeat}
+.page-hero.lk-hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(17,17,17,.88) 0%,rgba(17,17,17,.62) 48%,rgba(17,17,17,.18) 100%)}
+.page-hero.lk-hero .ph-inner{position:relative}
+.page-hero.lk-hero p{color:#E4E2DA}
+.lk-gal{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:auto auto;gap:12px}
+.lk-gal figure{margin:0;position:relative;overflow:hidden;background:#222}
+.lk-gal img{display:block;width:100%;height:100%;object-fit:cover}
+.lk-gal .g-main{grid-row:1 / span 2;aspect-ratio:4/3}
+.lk-gal .g-side{aspect-ratio:4/3}
+.lk-gal figcaption{position:absolute;left:0;bottom:0;right:0;padding:22px 14px 10px;font-size:13px;color:#fff;background:linear-gradient(0deg,rgba(0,0,0,.7),transparent)}
+.lk-where{display:grid;grid-template-columns:minmax(0,340px) 1fr;gap:20px;align-items:stretch}
+.lk-where figure{margin:0;overflow:hidden;background:#222}
+.lk-where img{display:block;width:100%;height:auto;object-fit:cover;aspect-ratio:3/4}
+.lk-where .wtxt{display:flex;flex-direction:column;gap:14px}
+.lk-where ol{margin:0;padding-left:20px;font-size:14.5px;line-height:1.9;color:#3D3C37}
 .lk-soon{background:#FFF6DD;border:1px solid #F1D48A;padding:16px 18px;font-size:14px}
-@media(max-width:860px){.lk-live,.lk-price{grid-template-columns:1fr}.lk-kiosk{grid-template-columns:repeat(4,1fr)}.lk-steps{grid-template-columns:1fr}.lk-big .n{font-size:56px}}
+@media(max-width:860px){.page-hero.lk-hero{padding:88px 20px 64px;background-position:62% 38%}.lk-gal{grid-template-columns:1fr}.lk-gal .g-main{grid-row:auto}.lk-where{grid-template-columns:1fr}.lk-where img{aspect-ratio:4/3}.lk-live,.lk-price{grid-template-columns:1fr}.lk-kiosk{grid-template-columns:repeat(4,1fr)}.lk-steps{grid-template-columns:1fr}.lk-big .n{font-size:56px}}
 </style>
-<div class="page-hero"><div class="ph-inner">
+<div class="page-hero lk-hero" role="img" aria-label="맵달SEOUL 건물 정면"><div class="ph-inner">
   <div class="kicker">MAPDAL LOCKER · 1F</div>
   <h1>짐은 맡기고, 성수는 가볍게</h1>
   <p>맵달SEOUL 1층 무인 물품보관함. 지금 빈 칸을 확인하고 바로 오세요.</p>
@@ -468,6 +483,16 @@ table.lk-tb td.w{text-align:right;font-weight:700;font-variant-numeric:tabular-n
     <div class="lk-kiosk" id="lkKiosk" aria-label="키오스크별 빈 칸"></div>
   </section>
 
+  <section class="lk-sec" aria-labelledby="lkPhotoH">
+    <h2 id="lkPhotoH">1층 보관함</h2>
+    <p class="sub">1층 맵달STATION 홀 벽면을 따라 보관함이 있습니다. 작은 칸과 캐리어가 들어가는 큰 칸이 있습니다.</p>
+    <div class="lk-gal">
+      <figure class="g-main"><img src="/space/locker-hall.jpg" alt="1층 맵달STATION 홀 벽면의 물품보관함" loading="lazy" decoding="async" width="1600" height="1200"><figcaption>1층 맵달STATION 홀</figcaption></figure>
+      <figure class="g-side"><img src="/space/locker-row.jpg" alt="벽면을 따라 이어진 보관함 칸" loading="lazy" decoding="async" width="1600" height="1200"><figcaption>벽면을 따라 이어진 보관함</figcaption></figure>
+      <figure class="g-side"><img src="/space/locker-kiosk.jpg" alt="보관함 키오스크 화면과 결제기" loading="lazy" decoding="async" width="750" height="1000" style="object-position:center 30%"><figcaption>키오스크에서 칸 선택·결제</figcaption></figure>
+    </div>
+  </section>
+
   <section class="lk-sec" aria-labelledby="lkPriceH">
     <h2 id="lkPriceH">요금</h2>
     <!--MP_LOCKER_PRICE_BLOCK-->
@@ -484,8 +509,18 @@ table.lk-tb td.w{text-align:right;font-weight:700;font-variant-numeric:tabular-n
 
   <section class="lk-sec" aria-labelledby="lkWhereH">
     <h2 id="lkWhereH">위치</h2>
-    <p class="sub">서울 성동구 성수이로16길 5 · 맵달SEOUL 1층 맵달STATION</p>
-    <div class="lk-soon">온라인 예약·선결제는 준비 중입니다.</div>
+    <div class="lk-where">
+      <figure><img src="/space/locker-entrance.jpg" alt="맵달SEOUL 1층 입구" loading="lazy" decoding="async" width="900" height="1200"></figure>
+      <div class="wtxt">
+        <p class="sub">서울 성동구 성수이로16길 5 · 맵달SEOUL 1층 맵달STATION</p>
+        <ol>
+          <li>건물 정면 1층 입구로 들어옵니다</li>
+          <li>복도를 지나 1층 맵달STATION 홀로 들어갑니다</li>
+          <li>홀 벽면의 키오스크에서 빈 칸을 고릅니다</li>
+        </ol>
+        <div class="lk-soon">온라인 예약·선결제는 준비 중입니다.</div>
+      </div>
+    </div>
   </section>
 </main>
 <script id="mpLockerJs">(function(){

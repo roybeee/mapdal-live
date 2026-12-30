@@ -230,7 +230,8 @@ def test_admin_preset_switch(monkeypatch):
     assert TestClient(app).put('/admin/api/locker/pricing', json={'preset': 'x'}).status_code == 400
 
 
-def test_apply_menu_on_every_public_page():
+def test_apply_menu_on_every_public_page(monkeypatch):
+    monkeypatch.setenv('LOCKER_PUBLIC', '1')
     for f in sorted((ROOT / 'static').glob('*.html')):
         src = f.read_text(encoding='utf-8')
         if 'href="/mapdal-seoul">MAPDAL SEOUL</a></div>' not in src or '</html>' not in src:
@@ -241,6 +242,7 @@ def test_apply_menu_on_every_public_page():
 
 
 def test_public_status_api_exposes_numbers_only(monkeypatch):
+    monkeypatch.setenv('LOCKER_PUBLIC', '1')
     k = {'name': '700', 'boxes': locker.parse_monitor(SAMPLE), 'ends': locker.overdue_ends(SAMPLE)}
     data = dict(locker.summarize([k], now=NOW), updated='2026-12-30 22:50')
     monkeypatch.setattr(locker, 'status_snapshot', lambda: data)
@@ -256,6 +258,7 @@ def test_public_status_api_exposes_numbers_only(monkeypatch):
 
 
 def test_status_api_pending_before_first_refresh(monkeypatch):
+    monkeypatch.setenv('LOCKER_PUBLIC', '1')
     monkeypatch.setattr(locker, 'status_snapshot', lambda: None)
     monkeypatch.setitem(locker._STATE, 'data', None)
     monkeypatch.setitem(locker._STATE, 'error', '')
@@ -297,3 +300,130 @@ def test_locker_photos_exist_with_webp_and_no_exif():
         assert jpg.exists() and webp.exists(), n
         assert jpg.stat().st_size < 400 * 1024, n           # 페이지 무게
         assert b'Exif\x00\x00' not in jpg.read_bytes()[:65536], n   # 촬영 위치·기기 정보(EXIF) 미포함
+
+
+# ═══════════════════ 공개 전 미리보기 (소비자 비공개) ═══════════════════
+TOKEN = 'pv-test-token-0123456789abcdef'
+
+
+def test_closed_by_default_menu_only_on_locker_page(monkeypatch):
+    monkeypatch.delenv('LOCKER_PUBLIC', raising=False)
+    assert locker.is_public() is False
+    for f in sorted((ROOT / 'static').glob('*.html')):
+        src = f.read_text(encoding='utf-8')
+        if 'href="/mapdal-seoul">MAPDAL SEOUL</a></div>' not in src or '</html>' not in src:
+            continue
+        h = locker.apply(src, '/' + f.stem)
+        has = 'href="/locker">' in h
+        assert has is (f.stem == 'locker'), f.name      # 다른 페이지에는 메뉴·푸터 링크가 없다
+
+
+class _Req:
+    def __init__(self, q=None, c=None):
+        self.query_params, self.cookies = q or {}, c or {}
+
+
+@pytest.mark.parametrize('env, q, c, ok, setc', [
+    ({}, {}, {}, False, None),                                   # 토큰 미설정 → 링크 미리보기 불가
+    ({'LOCKER_PREVIEW_TOKEN': TOKEN}, {}, {}, False, None),
+    ({'LOCKER_PREVIEW_TOKEN': TOKEN}, {'pv': 'wrong'}, {}, False, None),
+    ({'LOCKER_PREVIEW_TOKEN': TOKEN}, {'pv': TOKEN}, {}, True, TOKEN),
+    ({'LOCKER_PREVIEW_TOKEN': TOKEN}, {}, {'mp_lk_pv': TOKEN}, True, None),
+    ({'LOCKER_PREVIEW_TOKEN': TOKEN}, {}, {'mp_lk_pv': 'old'}, False, None),
+    ({'LOCKER_PREVIEW_TOKEN': 'short'}, {'pv': 'short'}, {}, False, None),   # 짧은 토큰은 무효
+    ({'LOCKER_PUBLIC': '1'}, {}, {}, True, None),
+])
+def test_preview_access(monkeypatch, env, q, c, ok, setc):
+    import admin_v2 as av
+    for k in ('LOCKER_PUBLIC', 'LOCKER_PREVIEW_TOKEN'):
+        monkeypatch.delenv(k, raising=False)
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.setattr(av, 'get_actor', lambda r: (_ for _ in ()).throw(PermissionError()))
+    assert locker.preview_access(_Req(q, c)) == (ok, setc)
+
+
+def test_preview_access_admin_session(monkeypatch):
+    import admin_v2 as av
+    monkeypatch.delenv('LOCKER_PUBLIC', raising=False)
+    monkeypatch.delenv('LOCKER_PREVIEW_TOKEN', raising=False)
+    monkeypatch.setattr(av, 'get_actor', lambda r: {'name': 'm', 'role': 'VIEWER'})
+    assert locker.preview_access(_Req()) == (True, None)
+
+
+@pytest.fixture
+def site(tmp_path, monkeypatch):
+    import hashlib
+    import sqlite3
+    import admin_v2 as av
+    monkeypatch.setattr(av, 'BASE', str(tmp_path))
+    monkeypatch.setattr(av, 'IS_PG', False)
+    monkeypatch.setattr(av, 'ensure_ready', lambda: None)
+    monkeypatch.setattr(av, 'STATIC_DIR', str(ROOT / 'static'))
+    monkeypatch.setattr(locker, 'pricing', lambda: locker.CURRENT_PRICING)
+    monkeypatch.setattr(locker, 'status_snapshot', lambda: None)
+    monkeypatch.delenv('LOCKER_PUBLIC', raising=False)
+    monkeypatch.setenv('LOCKER_PREVIEW_TOKEN', TOKEN)
+    with sqlite3.connect(tmp_path / 'mapdal.db') as db:
+        db.executescript("""
+            CREATE TABLE admin_sessions(id TEXT PRIMARY KEY, admin_id TEXT, expires TEXT);
+            CREATE TABLE admins(id TEXT PRIMARY KEY, name TEXT, role TEXT, active INTEGER, username TEXT);
+            CREATE TABLE page_edits(path TEXT PRIMARY KEY, html TEXT, updated TEXT, by_admin TEXT);
+        """)
+        db.execute('INSERT INTO admin_sessions VALUES(?,?,?)',
+                   (hashlib.sha256(b'owner-session').hexdigest(), '__master__', '9999-12-31'))
+    app = FastAPI()
+    app.include_router(locker.locker_router)
+    app.include_router(av.admin_router)
+    with TestClient(app) as c:
+        yield c
+
+
+# 운영에서는 app.clean_urls 가 /locker → /locker.html 로 바꿔 serve_site 에 넘긴다.
+def test_site_closed_page_and_api_404_for_visitors(site):
+    assert site.get('/locker.html').status_code == 404
+    assert site.get('/locker.html?pv=wrong').status_code == 404
+    assert site.get('/api/locker/status').status_code == 404
+    r = site.get('/mapdal-seoul.html')
+    assert r.status_code == 200 and 'MAPDAL SEOUL' in r.text and 'href="/locker">' not in r.text
+
+
+def test_site_preview_link_sets_cookie_banner_noindex(site):
+    r = site.get('/locker.html?pv=' + TOKEN)
+    assert r.status_code == 200
+    assert 'mp_lk_pv' in r.headers.get('set-cookie', '') and 'HttpOnly' in r.headers['set-cookie']
+    assert r.headers.get('x-robots-tag') == 'noindex, nofollow'
+    assert 'id="mpLockerPreview"' in r.text and '공개 전 미리보기' in r.text
+    assert 'href="/locker">LOCKER</a></div>' in r.text and '₩2,000' in r.text
+    site.cookies.set('mp_lk_pv', TOKEN)                         # 링크 한 번 열면 쿠키로 유지
+    assert site.get('/locker.html').status_code == 200
+    assert site.get('/api/locker/status').status_code == 200
+
+
+def test_site_admin_session_can_preview(site):
+    site.cookies.set('mp_sess', 'owner-session')
+    assert site.get('/locker.html').status_code == 200
+    assert site.get('/api/locker/status').status_code == 200
+
+
+def test_site_public_has_no_banner_and_menu_everywhere(site, monkeypatch):
+    monkeypatch.setenv('LOCKER_PUBLIC', '1')
+    r = site.get('/locker.html')
+    assert r.status_code == 200 and 'mpLockerPreview' not in r.text and 'x-robots-tag' not in r.headers
+    assert 'href="/locker">LOCKER</a></div>' in site.get('/mapdal-seoul.html').text
+
+
+def test_sitemap_lists_locker_only_when_public(monkeypatch):
+    import admin_v2 as av
+    monkeypatch.setattr(av, 'STATIC_DIR', str(ROOT / 'static'))
+    monkeypatch.setattr(av, 'ensure_ready', lambda: (_ for _ in ()).throw(RuntimeError()))
+    monkeypatch.setattr(av, '_drops_all', lambda: [])
+    monkeypatch.setattr(av, 'rows', lambda *a, **k: [])
+    monkeypatch.setattr(av, '_own_removed_pages', lambda: set())
+    monkeypatch.delenv('LOCKER_PUBLIC', raising=False)
+    av._sitemap_cache['xml'] = None
+    assert '/locker<' not in av._sitemap_xml()
+    monkeypatch.setenv('LOCKER_PUBLIC', '1')
+    av._sitemap_cache['xml'] = None
+    assert '/locker<' in av._sitemap_xml()
+    av._sitemap_cache['xml'] = None

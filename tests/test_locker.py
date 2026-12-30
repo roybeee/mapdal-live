@@ -1,0 +1,247 @@
+"""물품보관함(LOCKER) — 새누 현황 해석 · 개인정보 미보관 · 원격 명령 차단 · M1 요금 · 메뉴 주입 · 번역."""
+import datetime
+import json
+import sys
+from pathlib import Path
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import i18n  # noqa: E402
+import locker  # noqa: E402
+
+KST = locker.KST
+
+
+def box(no, h, color, comment=None):
+    s = ('$("#locker-%d").css({ "left":"0px", "top":"0px", "width":"86.25px", "height":"%spx" });'
+         '$("#locker-no-%d").css({ "color":"#FFF" });$("#locker-img-%d").css({ "width":"86.25px", "height":"%spx" });'
+         '$("#comment-%d").css({ "line-height":"14px" });$("#locker-img-%d").attr("src","/vN2/Images/_Common/locker_box_%s.png");'
+         % (no, h, no, no, h, no, no, color))
+    if comment is not None:
+        s += '$("#comment-%d").html("%s");' % (no, comment)
+    return s
+
+
+USED = "<span style='color:#fff;'>사용중</span>"
+OVER = "<span style='color:#fff;'>사용중</span><br /><span style='color:#000; font-weight:bold'>시간초과</span>"
+BROKEN = "<span style='color:#fff;'>고장</span><br /><span style='color:#000; font-weight:bold'>시간초과</span>"
+
+
+def row(no, start, end, pw='8462', phone='010-1234-5678', name='홍길동'):
+    return ('<tr><td>%d</td><td>1회 이용</td><td>%s<br>~ %s</td><td>%s</td><td>%s</td><td>%s</td><td>3일</td>'
+            '<td><a href="#">관리</a></td></tr>' % (no, start, end, pw, phone, name))
+
+
+SAMPLE = ('<script>' + box(0, '431.1', 'blue', "<span style='color:#1f5144;'>DB장애</span>")
+          + box(701, '107.1', 'red', OVER) + box(702, '107.1', 'red', OVER) + box(703, '107.1', 'red', BROKEN)
+          + box(708, '107.1', 'blue') + box(725, '143.1', 'blue') + box(726, '143.1', 'red', USED)
+          + box(727, '143.1', 'red') + '</script>'
+          + '<div id="list_ok" style="display:none"><table><tr><th>번호</th><th>보관타입</th><th>시작, 만료일</th>'
+            '<th>비밀번호</th><th>연락처</th><th>이름</th><th>초과</th><th>관리</th></tr>'
+          + row(701, '2026-07-29 11:00:00', '2026-07-29 21:00:00')
+          + row(702, '2026-12-30 08:00:00', '2026-12-30 18:00:00')
+          + row(726, '2026-12-30 15:45:00', '2026-12-31 01:45:00') + '</table></div>')
+
+NOW = datetime.datetime(2026, 12, 30, 22, 50, tzinfo=KST)
+
+
+def test_parse_monitor_sizes_states_and_excludes_control_unit():
+    boxes = {b['no']: b for b in locker.parse_monitor(SAMPLE)}
+    assert 0 not in boxes                                   # 제어부(DB장애 표기) 제외
+    assert boxes[701] == {'no': 701, 'size': 'short', 'state': 'overdue'}
+    assert boxes[703]['state'] == 'broken'
+    assert boxes[708] == {'no': 708, 'size': 'short', 'state': 'free'}
+    assert boxes[725]['size'] == 'long' and boxes[725]['state'] == 'free'
+    assert boxes[726]['state'] == 'used'
+    assert boxes[727]['state'] == 'used'                    # 글자 없이 빨간 칸 = 사용중
+
+
+def test_overdue_ends_reads_only_number_and_dates_never_personal_columns():
+    ends = locker.overdue_ends(SAMPLE)
+    assert set(ends) == {701, 702, 726}
+    assert ends[702] == datetime.datetime(2026, 12, 30, 18, 0, tzinfo=KST)
+    blob = json.dumps({str(k): v.isoformat() for k, v in ends.items()}) + json.dumps(locker.parse_monitor(SAMPLE))
+    for secret in ('8462', '010-1234-5678', '홍길동'):
+        assert secret not in blob
+
+
+def test_summarize_overdue_over_a_day_is_unavailable():
+    k = {'name': '700', 'boxes': locker.parse_monitor(SAMPLE), 'ends': locker.overdue_ends(SAMPLE)}
+    s = locker.summarize([k], now=NOW)
+    t = s['total']
+    assert t['total'] == 7
+    assert t['free'] == 2                    # 708, 725
+    assert t['unavailable'] == 2             # 701(153일 초과) · 703(고장)
+    assert t['in_use'] == 3                  # 702(4시간 50분 초과) · 726 · 727
+    assert s['by_size']['long'] == {'total': 3, 'free': 1, 'in_use': 2, 'unavailable': 0}
+    assert s['kiosks'][0]['short_free'] == 1 and s['kiosks'][0]['long_free'] == 1
+
+
+def test_summarize_overdue_without_end_time_is_unavailable():
+    k = {'name': '700', 'boxes': [{'no': 1, 'size': 'short', 'state': 'overdue'}], 'ends': {}}
+    assert locker.summarize([k], now=NOW)['total']['unavailable'] == 1
+
+
+@pytest.mark.parametrize('url,ok', [
+    ('https://adm.s-locker.com/vN2/?m=totalControl&s=unitcode_monitor', True),
+    ('https://adm.s-locker.com/vN2/?m=login', True),
+    ('https://adm.s-locker.com/vN2/?m=login&s=LoginPrss', True),
+    ('https://adm.s-locker.com/vN2/_Socket/', False),
+    ('https://adm.s-locker.com/vN2/_Socket/?cmd=open&locker_no=701', False),
+    ('https://adm.s-locker.com/vN2/_jQuery/?in=totalControl_unitcode_monitor_Info', False),
+    ('https://adm.s-locker.com/vN2/?m=totalControl&s=extended_item_list', False),
+    ('https://evil.example.com/vN2/?m=totalControl&s=unitcode_monitor', False),
+    ('http://adm.s-locker.com/vN2/?m=totalControl&s=unitcode_monitor', False),
+])
+def test_only_read_only_saenu_urls_allowed(url, ok):
+    assert locker._allowed(url) is ok
+
+
+def test_client_refuses_remote_command_url_before_network(monkeypatch):
+    c = locker._Saenu()
+    monkeypatch.setattr(c.op, 'open', lambda *a, **k: pytest.fail('network must not be touched'))
+    with pytest.raises(PermissionError):
+        c.post('https://adm.s-locker.com/vN2/_Socket/', {'cmd': 'open'})
+
+
+class FakeResp:
+    def __init__(self, body):
+        self.b = body.encode('euc-kr')
+
+    def read(self):
+        return self.b
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def fake_client(monkeypatch, replies):
+    monkeypatch.setenv('SAENU_ADMIN_ID', 'u')
+    monkeypatch.setenv('SAENU_ADMIN_PW', 'p')
+    c = locker._Saenu()
+    seen = []
+
+    def op(req, timeout=None):
+        seen.append(req.full_url)
+        return FakeResp(replies.pop(0))
+    monkeypatch.setattr(c.op, 'open', op)
+    return c, seen
+
+
+def test_login_failure_alert_raises(monkeypatch):
+    c, _ = fake_client(monkeypatch, ['<html>login</html>',
+                                     "<script>alert(\"\\n아이디와 비밀번호 정보가 정상적으로 입력되지 않았습니다.\");location.href='/vN2';</script>"])
+    with pytest.raises(RuntimeError):
+        c.login()
+
+
+def test_monitor_relogs_once_when_session_expired(monkeypatch):
+    out = "<script type='text/javascript'>top.location.href='/vN2?m=login';</script>"
+    ok = "<script type='text/javascript'>location.href='/vN2';</script>"
+    c, seen = fake_client(monkeypatch, ['', ok, out, '', ok, SAMPLE])
+    body = c.monitor('5882')
+    assert '#locker-701' in body
+    assert sum('LoginPrss' in u for u in seen) == 2
+
+
+def test_monitor_gives_up_after_second_logout(monkeypatch):
+    out = "<script type='text/javascript'>top.location.href='/vN2?m=login';</script>"
+    ok = "<script type='text/javascript'>location.href='/vN2';</script>"
+    c, _ = fake_client(monkeypatch, ['', ok, out, '', ok, out])
+    with pytest.raises(RuntimeError):
+        c.monitor('5882')
+
+
+@pytest.mark.parametrize('minutes,fee', [
+    (0, 1000), (120, 1000), (130, 1000), (131, 2000), (240, 2000), (360, 2500), (480, 3500),
+    (600, 4000), (720, 4500), (840, 5500), (1320, 9500), (1440, 10000),
+    (1450, 10000), (1451, 11000), (2880, 20000), (4320, 30000),
+])
+def test_m1_fee(minutes, fee):
+    assert locker.fee_for(minutes) == fee
+
+
+def test_pricing_validation():
+    assert locker._valid_pricing(locker.DEFAULT_PRICING) == locker.DEFAULT_PRICING
+    bad = json.loads(json.dumps(locker.DEFAULT_PRICING))
+    bad['steps'][3][1] = 100                       # 금액이 줄어드는 계단
+    assert locker._valid_pricing(bad) is None
+    assert locker._valid_pricing({'steps': [[2, 1000]], 'grace_min': 10, 'cycle_h': 24, 'max_h': 72}) is None
+    assert locker._valid_pricing({'steps': 'x'}) is None
+
+
+def _page():
+    return (ROOT / 'static' / 'locker.html').read_text(encoding='utf-8')
+
+
+def test_apply_adds_menu_footer_once_and_fills_prices(monkeypatch):
+    monkeypatch.setattr(locker, 'pricing', lambda: locker.DEFAULT_PRICING)
+    h = locker.apply(_page(), '/locker')
+    assert h.count('href="/locker">LOCKER</a></div>') == 1
+    assert 'class="top active-page" href="/locker"' in h
+    assert h.count('<li><a href="/locker">LOCKER · 물품보관함</a></li>') == 1
+    assert '<!--MP_LOCKER' not in h
+    assert '<td>~ 2h</td><td class="w">₩1,000</td>' in h and '<td>22h – 24h</td><td class="w">₩10,000</td>' in h
+    assert locker.apply(h, '/locker') == h                        # 멱등
+
+
+def test_apply_menu_on_every_public_page():
+    for f in sorted((ROOT / 'static').glob('*.html')):
+        src = f.read_text(encoding='utf-8')
+        if 'href="/mapdal-seoul">MAPDAL SEOUL</a></div>' not in src or '</html>' not in src:
+            continue                      # 잘린 정적 파일(기존 결함)은 파이프라인 변환 대상이 아님
+        h = locker.apply(src, '/' + f.stem)
+        assert h.count('href="/locker">LOCKER</a></div>') == 1, f.name
+        assert ('class="top active-page" href="/locker"' in h) is (f.stem == 'locker'), f.name
+
+
+def test_public_status_api_exposes_numbers_only(monkeypatch):
+    k = {'name': '700', 'boxes': locker.parse_monitor(SAMPLE), 'ends': locker.overdue_ends(SAMPLE)}
+    data = dict(locker.summarize([k], now=NOW), updated='2026-12-30 22:50')
+    monkeypatch.setattr(locker, 'status_snapshot', lambda: data)
+    monkeypatch.setattr(locker, 'pricing', lambda: locker.DEFAULT_PRICING)
+    app = FastAPI()
+    app.include_router(locker.locker_router)
+    r = TestClient(app).get('/api/locker/status')
+    assert r.status_code == 200 and r.headers['cache-control'] == 'no-store'
+    j = r.json()
+    assert j['ok'] is True and j['total']['free'] == 2
+    assert j['kiosks'] == [{'name': '700', 'free': 2, 'short_free': 1, 'long_free': 1, 'total': 7}]
+    assert '"no"' not in r.text and '701' not in r.text
+
+
+def test_status_api_pending_before_first_refresh(monkeypatch):
+    monkeypatch.setattr(locker, 'status_snapshot', lambda: None)
+    monkeypatch.setitem(locker._STATE, 'data', None)
+    monkeypatch.setitem(locker._STATE, 'error', '')
+    monkeypatch.setattr(locker, 'pricing', lambda: locker.DEFAULT_PRICING)
+    app = FastAPI()
+    app.include_router(locker.locker_router)
+    j = TestClient(app).get('/api/locker/status').json()
+    assert j['ok'] is False and j['pending'] is True
+
+
+def test_locker_page_fully_translated():
+    h = locker.apply(_page(), '/locker')
+    legal = ('사업자등록번호', '대표:')                 # 다른 페이지와 같이 한국어 원문 유지
+    keys = [k for k in i18n.extract(h) if not any(x in k for x in legal)]
+    for lang in ('en', 'ja', 'zh'):
+        d = i18n.load(lang)
+        missing = [k for k in keys if i18n.norm(k) not in d]
+        assert not missing, (lang, missing)
+
+
+def test_space_page_says_332_not_404():
+    src = (ROOT / 'static' / 'mapdal-seoul.html').read_text(encoding='utf-8')
+    assert '404 물품보관함' not in src and '404칸' not in src
+    assert '332 물품보관함' in src and '332칸' in src
+    for lang in ('en', 'ja', 'zh'):
+        d = json.loads((ROOT / 'i18n' / f'{lang}.json').read_text(encoding='utf-8'))
+        assert '332 물품보관함' in d and '404 물품보관함' not in d

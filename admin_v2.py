@@ -13001,6 +13001,8 @@ def _sitemap_xml():
         slug = f[:-5]
         if ('/' + slug) in _SEO_NOINDEX or slug in removed or slug in _LEGACY_REDIRECTS:
             continue
+        if slug == 'locker' and os.getenv('LOCKER_PUBLIC', '').strip() != '1':
+            continue                                  # 물품보관함 공개 전
         locs.append(SITE_ORIGIN + '/' + slug)
     locs.append(SITE_ORIGIN + '/kpop')
     locs.append(SITE_ORIGIN + '/artists')
@@ -17042,7 +17044,20 @@ def _serve_html(html, seo_path, request):
     if seo_path == '/new-drops':
         html, did, tok = _drop_preview_apply(html, request)
     html = _localize(html, request, seo_path or ('/' + request.url.path.strip('/')))
-    resp = _lang_cookie(HTMLResponse(html, headers={'Cache-Control': 'no-cache', 'Vary': 'Cookie'}), request)
+    hdrs = {'Cache-Control': 'no-cache', 'Vary': 'Cookie'}
+    lk_set = None
+    if seo_path == '/locker':                    # 물품보관함 공개 전 미리보기 (serve_site 에서 열람 허가 확인)
+        try:
+            import locker
+            if not locker.is_public():
+                html = locker.preview_finish(html, hdrs)
+                lk_set = getattr(request.state, 'locker_pv', None)
+        except Exception:
+            pass
+    resp = _lang_cookie(HTMLResponse(html, headers=hdrs), request)
+    if lk_set:
+        resp.set_cookie(locker.PV_COOKIE, lk_set, max_age=locker.PV_COOKIE_AGE, path='/',
+                        httponly=True, samesite='lax', secure=True)
     if did and tok:
         resp.set_cookie('mp_pv_%d' % did, tok, max_age=_DROP_PV_COOKIE_AGE, path='/',
                         httponly=True, samesite='lax', secure=True)
@@ -17061,6 +17076,14 @@ def serve_site(spath: str, request: Request):
     _slug = spath[:-5] if spath.endswith('.html') else spath
     if _slug in _LEGACY_REDIRECTS:
         return RedirectResponse(_LEGACY_REDIRECTS[_slug], status_code=301)
+    if _slug == 'locker':                         # 물품보관함 — 공개 전에는 미리보기 링크·관리자만 (그 외 404)
+        try:
+            import locker
+            _lk_ok, request.state.locker_pv = locker.preview_access(request)
+        except Exception:
+            _lk_ok = False
+        if not _lk_ok:
+            return HTMLResponse('<meta charset=utf-8><meta name="robots" content="noindex"><body style="font-family:sans-serif;padding:60px;text-align:center"><h2>페이지를 찾을 수 없습니다</h2><a href="/">MAPDAL SEOUL 홈으로</a>', status_code=404)
     try:
         if _slug.startswith('product-') and _slug in _own_removed_pages():
             return RedirectResponse('/shop', status_code=301)

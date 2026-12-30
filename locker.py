@@ -11,6 +11,7 @@
   · 고객 화면·공개 API 에는 칸 번호 없이 숫자만 내보낸다.
 """
 import datetime
+import hmac
 import html as _html
 import http.cookiejar
 import json
@@ -22,7 +23,7 @@ import urllib.parse
 import urllib.request
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 locker_router = APIRouter()
 
@@ -192,6 +193,8 @@ def apply(html, path=''):
     if not isinstance(html, str) or '</html>' not in html:
         return html
     on = (path or '').rstrip('/') in ('/locker', '/locker.html')
+    if not (on or is_public()):                    # 공개 전: 다른 페이지에는 메뉴·푸터 링크를 달지 않는다
+        return html
     if 'href="/locker">LOCKER</a></div>' not in html:
         cls = 'top active-page' if on else 'top'
         html = _NAV_RE.sub(lambda m: m.group(1) + '<div><a class="%s" href="/locker">LOCKER</a></div>' % cls,
@@ -202,6 +205,58 @@ def apply(html, path=''):
     if _PRICE_MARK in html:
         html = html.replace(_PRICE_MARK, price_block_html(), 1)
     return html
+
+
+# ═══════════════════════════ 공개 전 미리보기 ════════════════════════════
+#   기본은 비공개. LOCKER_PUBLIC=1 이면 일반 공개(메뉴·사이트맵·검색 노출).
+#   비공개 동안에는 ① 미리보기 링크 /locker?pv=<LOCKER_PREVIEW_TOKEN> (쿠키로 유지) ② 관리자 로그인만 열람.
+PV_COOKIE = 'mp_lk_pv'
+PV_COOKIE_AGE = 30 * 86400
+_PV_MARK = 'mpLockerPreview'
+
+
+def is_public():
+    return _env('LOCKER_PUBLIC') == '1'
+
+
+def _pv_token():
+    t = _env('LOCKER_PREVIEW_TOKEN')
+    return t if len(t) >= 16 else ''
+
+
+def preview_access(request):
+    """(열람 허용, 새로 발급할 쿠키 값 또는 None)."""
+    if is_public():
+        return True, None
+    tok = _pv_token()
+    q = (request.query_params.get('pv') or '').strip()
+    if tok and q and hmac.compare_digest(q, tok):
+        return True, tok
+    c = request.cookies.get(PV_COOKIE) or ''
+    if tok and c and hmac.compare_digest(c, tok):
+        return True, None
+    try:
+        import admin_v2 as av
+        av.get_actor(request)                      # 관리자 세션(조회전용 포함)
+        return True, None
+    except Exception:
+        return False, None
+
+
+def preview_finish(html, resp_headers):
+    """비공개 열람 화면 — 상단 안내 띠 + 검색 제외 헤더(멱등)."""
+    resp_headers['X-Robots-Tag'] = 'noindex, nofollow'
+    if ('id="%s"' % _PV_MARK) in html:
+        return html
+    bar = ('<div id="%s" style="position:relative;z-index:200;background:#141414;color:#fff;'
+           'font:700 12.5px/1.55 -apple-system,BlinkMacSystemFont,\'Apple SD Gothic Neo\',\'Noto Sans KR\',sans-serif;'
+           'padding:9px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;'
+           'text-align:center;border-bottom:3px solid #E8442E">'
+           '<span style="font-family:\'IBM Plex Mono\',monospace;font-size:10.5px;letter-spacing:.14em;'
+           'background:#E8442E;padding:3px 8px">PREVIEW</span>'
+           '<span>🔒 공개 전 미리보기 · 일반 방문자에게는 메뉴와 이 페이지가 보이지 않습니다</span></div>') % _PV_MARK
+    m = re.search(r'<body[^>]*>', html, re.I)
+    return (html[:m.end()] + '\n' + bar + html[m.end():]) if m else (bar + html)
 
 
 # ═══════════════════════════ 새누 관리자 읽기 ════════════════════════════
@@ -450,7 +505,9 @@ def status_snapshot():
 
 # ═══════════════════════════ API ════════════════════════════════════════
 @locker_router.get('/api/locker/status')
-def api_locker_status():
+def api_locker_status(request: Request):
+    if not preview_access(request)[0]:             # 공개 전에는 미리보기 열람자만 (새누 조회도 일어나지 않음)
+        return Response(status_code=404)
     d = status_snapshot()
     with _LOCK:
         pending = _STATE['data'] is None and not _STATE['error']

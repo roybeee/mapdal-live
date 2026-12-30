@@ -165,12 +165,28 @@ def test_monitor_gives_up_after_second_logout(monkeypatch):
     (1450, 10000), (1451, 11000), (2880, 20000), (4320, 30000),
 ])
 def test_m1_fee(minutes, fee):
-    assert locker.fee_for(minutes) == fee
+    assert locker.fee_for(minutes, locker.M1_PRICING) == fee
+
+
+@pytest.mark.parametrize('minutes,size,fee', [
+    (0, 'short', 2000), (600, 'short', 2000), (601, 'short', 3000), (660, 'short', 3000),
+    (661, 'short', 4000), (1440, 'short', 16000), (600, 'long', 3000), (601, 'long', 4000),
+    (1440, 'long', 17000),
+])
+def test_current_kiosk_fee(minutes, size, fee):
+    assert locker.DEFAULT_PRICING is locker.CURRENT_PRICING
+    assert locker.fee_for(minutes, size=size) == fee
 
 
 def test_pricing_validation():
-    assert locker._valid_pricing(locker.DEFAULT_PRICING) == locker.DEFAULT_PRICING
-    bad = json.loads(json.dumps(locker.DEFAULT_PRICING))
+    assert locker._valid_pricing(locker.CURRENT_PRICING) == locker.CURRENT_PRICING
+    assert locker._valid_pricing(locker.M1_PRICING) == locker.M1_PRICING
+    k = json.loads(json.dumps(locker.CURRENT_PRICING))
+    k['repeat_h'] = 0
+    assert locker._valid_pricing(k) is None
+    del k['sizes']['long']
+    assert locker._valid_pricing(k) is None
+    bad = json.loads(json.dumps(locker.M1_PRICING))
     bad['steps'][3][1] = 100                       # 금액이 줄어드는 계단
     assert locker._valid_pricing(bad) is None
     assert locker._valid_pricing({'steps': [[2, 1000]], 'grace_min': 10, 'cycle_h': 24, 'max_h': 72}) is None
@@ -181,15 +197,37 @@ def _page():
     return (ROOT / 'static' / 'locker.html').read_text(encoding='utf-8')
 
 
-def test_apply_adds_menu_footer_once_and_fills_prices(monkeypatch):
-    monkeypatch.setattr(locker, 'pricing', lambda: locker.DEFAULT_PRICING)
+def test_apply_adds_menu_footer_once_and_shows_current_kiosk_prices(monkeypatch):
+    monkeypatch.setattr(locker, 'pricing', lambda: locker.CURRENT_PRICING)
     h = locker.apply(_page(), '/locker')
     assert h.count('href="/locker">LOCKER</a></div>') == 1
     assert 'class="top active-page" href="/locker"' in h
     assert h.count('<li><a href="/locker">LOCKER · 물품보관함</a></li>') == 1
     assert '<!--MP_LOCKER' not in h
-    assert '<td>~ 2h</td><td class="w">₩1,000</td>' in h and '<td>22h – 24h</td><td class="w">₩10,000</td>' in h
+    assert '<tr><td>~ 10h</td><td class="w">₩2,000</td><td class="w">₩3,000</td></tr>' in h
+    assert '<tr><td>+1h</td><td class="w">+₩1,000</td><td class="w">+₩1,000</td></tr>' in h
+    assert '₩10,000' not in h and '하루 최대' not in h             # M1 은 키오스크 변경 전까지 노출하지 않는다
     assert locker.apply(h, '/locker') == h                        # 멱등
+
+
+def test_apply_m1_after_switch(monkeypatch):
+    monkeypatch.setattr(locker, 'pricing', lambda: locker.M1_PRICING)
+    h = locker.apply(_page(), '/locker')
+    assert '<td>~ 2h</td><td class="w">₩1,000</td>' in h and '<td>22h – 24h</td><td class="w">₩10,000</td>' in h
+
+
+def test_admin_preset_switch(monkeypatch):
+    import admin_v2 as av
+    saved = {}
+    monkeypatch.setattr(av, 'get_actor', lambda r: {'name': 'm', 'role': 'MANAGER'})
+    monkeypatch.setattr(av, 'need', lambda *a, **k: None)
+    monkeypatch.setattr(av, '_setting_put', lambda k, v, by: saved.update({k: v}))
+    monkeypatch.setattr(av, 'audit', lambda *a, **k: None)
+    app = FastAPI()
+    app.include_router(locker.locker_router)
+    r = TestClient(app).put('/admin/api/locker/pricing', json={'preset': 'm1'})
+    assert r.status_code == 200 and saved[locker.PRICING_KEY] == locker.M1_PRICING
+    assert TestClient(app).put('/admin/api/locker/pricing', json={'preset': 'x'}).status_code == 400
 
 
 def test_apply_menu_on_every_public_page():
@@ -206,7 +244,7 @@ def test_public_status_api_exposes_numbers_only(monkeypatch):
     k = {'name': '700', 'boxes': locker.parse_monitor(SAMPLE), 'ends': locker.overdue_ends(SAMPLE)}
     data = dict(locker.summarize([k], now=NOW), updated='2026-12-30 22:50')
     monkeypatch.setattr(locker, 'status_snapshot', lambda: data)
-    monkeypatch.setattr(locker, 'pricing', lambda: locker.DEFAULT_PRICING)
+    monkeypatch.setattr(locker, 'pricing', lambda: locker.CURRENT_PRICING)
     app = FastAPI()
     app.include_router(locker.locker_router)
     r = TestClient(app).get('/api/locker/status')
@@ -228,7 +266,9 @@ def test_status_api_pending_before_first_refresh(monkeypatch):
     assert j['ok'] is False and j['pending'] is True
 
 
-def test_locker_page_fully_translated():
+@pytest.mark.parametrize('preset', ['kiosk_now', 'm1'])
+def test_locker_page_fully_translated(monkeypatch, preset):
+    monkeypatch.setattr(locker, 'pricing', lambda: locker.PRESETS[preset])
     h = locker.apply(_page(), '/locker')
     legal = ('사업자등록번호', '대표:')                 # 다른 페이지와 같이 한국어 원문 유지
     keys = [k for k in i18n.extract(h) if not any(x in k for x in legal)]

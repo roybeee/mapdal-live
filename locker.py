@@ -29,14 +29,26 @@ locker_router = APIRouter()
 KST = datetime.timezone(datetime.timedelta(hours=9))
 PRICING_KEY = 'locker_pricing'
 
-# M1 요금표 (2026-12-30 사용자 확정) — 전 칸 동일, 2시간 계단, 24시간 10,000원, 24시간마다 반복.
-DEFAULT_PRICING = {
+# 현재 키오스크 요금 (2026-12-30 새누 관리자 결제 내역으로 확인) — 칸 크기별 기본 10시간, 이후 1시간마다 1,000원, 상한 없음.
+# 사용자 결정(12/30): 새누가 키오스크 요금을 M1로 바꿀 때까지 이 요금을 노출한다.
+CURRENT_PRICING = {
+    'kind': 'kiosk',
+    'sizes': {'short': {'base_h': 10, 'base': 2000}, 'long': {'base_h': 10, 'base': 3000}},
+    'repeat_h': 1,
+    'repeat': 1000,
+}
+
+# M1 요금표 (2026-12-30 사용자 확정, 키오스크 변경 후 적용) — 전 칸 동일, 2시간 계단, 24시간 10,000원, 24시간마다 반복.
+M1_PRICING = {
+    'kind': 'steps',
     'steps': [[2, 1000], [4, 2000], [6, 2500], [8, 3500], [10, 4000], [12, 4500],
               [14, 5500], [16, 6500], [18, 7500], [20, 8500], [22, 9500], [24, 10000]],
     'grace_min': 10,     # 계단 경계 유예(분)
     'cycle_h': 24,       # 이 시간마다 요금표를 처음부터 다시 적용
     'max_h': 72,         # 최대 보관 시간
 }
+PRESETS = {'kiosk_now': CURRENT_PRICING, 'm1': M1_PRICING}
+DEFAULT_PRICING = CURRENT_PRICING
 
 STALE_OVERDUE_H = 24     # 만료 후 이 시간이 지난 '시간초과' 칸 = 사용 불가로 따로 센다
 CACHE_TTL_S = 120        # 현황 갱신 주기
@@ -44,8 +56,25 @@ _HTTP_TIMEOUT_S = 12
 
 
 # ═══════════════════════════ 요금 ═══════════════════════════════════════
+def _valid_kiosk(p):
+    """키오스크형 — 칸 크기별 기본 시간·요금 + 반복 단위·요금."""
+    try:
+        sizes = {k: {'base_h': int(p['sizes'][k]['base_h']), 'base': int(p['sizes'][k]['base'])}
+                 for k in ('short', 'long')}
+        rh, rw = int(p['repeat_h']), int(p['repeat'])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if rh <= 0 or rw < 0 or any(v['base_h'] <= 0 or v['base'] < 0 for v in sizes.values()):
+        return None
+    return {'kind': 'kiosk', 'sizes': sizes, 'repeat_h': rh, 'repeat': rw}
+
+
 def _valid_pricing(p):
-    """저장값 검증 — 계단은 시간·금액 모두 증가, 마지막 계단 = cycle_h."""
+    """저장값 검증. kiosk: 칸 크기별 기본+반복 / steps: 계단은 시간·금액 모두 증가, 마지막 계단 = cycle_h."""
+    if not isinstance(p, dict):
+        return None
+    if p.get('kind') == 'kiosk':
+        return _valid_kiosk(p)
     try:
         steps = [[int(h), int(w)] for h, w in p['steps']]
         grace, cycle, mx = int(p['grace_min']), int(p['cycle_h']), int(p['max_h'])
@@ -60,11 +89,11 @@ def _valid_pricing(p):
             return None
     if steps[0][0] <= 0 or steps[0][1] < 0:
         return None
-    return {'steps': steps, 'grace_min': grace, 'cycle_h': cycle, 'max_h': mx}
+    return {'kind': 'steps', 'steps': steps, 'grace_min': grace, 'cycle_h': cycle, 'max_h': mx}
 
 
 def pricing():
-    """관리자 저장값(site_settings) 우선, 없거나 잘못되면 기본 M1."""
+    """관리자 저장값(site_settings) 우선, 없거나 잘못되면 현재 키오스크 요금."""
     try:
         import admin_v2 as av
         r = av.one('SELECT value FROM site_settings WHERE key=?', (PRICING_KEY,))
@@ -77,10 +106,17 @@ def pricing():
     return json.loads(json.dumps(DEFAULT_PRICING))
 
 
-def fee_for(minutes, p=None):
-    """보관 minutes 분의 요금(원). 유예: 계단 경계 + grace_min 분까지는 앞 계단 요금."""
+def fee_for(minutes, p=None, size='short'):
+    """보관 minutes 분의 요금(원).
+    kiosk: 기본 시간까지 기본 요금, 이후 반복 단위마다(올림) 반복 요금.
+    steps: 계단 경계 + grace_min 분까지는 앞 계단 요금."""
     p = p or DEFAULT_PRICING
     minutes = max(0, int(minutes))
+    if p.get('kind') == 'kiosk':
+        b = p['sizes'][size]
+        over = minutes - b['base_h'] * 60
+        unit = p['repeat_h'] * 60
+        return b['base'] + (max(0, -(-over // unit)) * p['repeat'] if over > 0 else 0)
     cycle_m = p['cycle_h'] * 60
     full = p['steps'][-1][1]
     cycles, rest = divmod(minutes, cycle_m)
@@ -96,19 +132,59 @@ def fee_for(minutes, p=None):
 # ═══════════════════════════ 메뉴 · 페이지 변환 ══════════════════════════
 _NAV_RE = re.compile(r'(<div><a class="top[^"]*" href="/mapdal-seoul"[^>]*>MAPDAL SEOUL</a></div>)')
 _FOOT_RE = re.compile(r'(<li><a href="/mapdal-seoul">MAPDAL SEOUL</a></li>)(</ul>)')
-_PRICE_MARK = '<!--MP_LOCKER_PRICES-->'
+_PRICE_MARK = '<!--MP_LOCKER_PRICE_BLOCK-->'
 
 
-def price_rows_html(p=None):
+def _w(n):
+    return '₩{:,}'.format(int(n))
+
+
+def _hl(head, value, note):
+    return '<div><b><span>%s</span> <em>%s</em></b><span>%s</span></div>' % (head, value, note)
+
+
+def _block(sub, thead, rows, highlights):
+    return ('<p class="sub">%s</p><div class="lk-price"><table class="lk-tb"><thead><tr>%s</tr></thead>'
+            '<tbody>%s</tbody></table><div class="lk-hl">%s</div></div>' % (sub, thead, rows, highlights))
+
+
+def _kiosk_block(p):
+    s, l = p['sizes']['short'], p['sizes']['long']
+    rep = '+%s / %dh' % (_w(p['repeat']), p['repeat_h'])
+    thead = '<th>보관 시간</th><th style="text-align:right">작은 칸</th><th style="text-align:right">큰 칸</th>'
+    rows = '<tr><td>~ %dh</td><td class="w">%s</td><td class="w">%s</td></tr>' % (s['base_h'], _w(s['base']), _w(l['base']))
+    if s['base_h'] != l['base_h']:
+        rows = ('<tr><td>~ %dh</td><td class="w">%s</td><td class="w">—</td></tr>'
+                '<tr><td>~ %dh</td><td class="w">—</td><td class="w">%s</td></tr>'
+                % (s['base_h'], _w(s['base']), l['base_h'], _w(l['base'])))
+    rows += '<tr><td>+%dh</td><td class="w">+%s</td><td class="w">+%s</td></tr>' % (
+        p['repeat_h'], _w(p['repeat']), _w(p['repeat']))
+    hl = (_hl('작은 칸', '%dh · %s' % (s['base_h'], _w(s['base'])), '기본 시간 안에 찾으면 추가 요금이 없습니다')
+          + _hl('큰 칸', '%dh · %s' % (l['base_h'], _w(l['base'])), '캐리어가 들어가는 칸')
+          + _hl('추가 요금', rep, '기본 시간이 지나면 시간마다 붙습니다')
+          + '<div><b>결제</b><span>보관함 키오스크에서 결제합니다</span></div>')
+    return _block('칸 크기에 따라 기본 요금이 다릅니다.', thead, rows, hl)
+
+
+def _steps_block(p):
     """언어와 무관한 표기(~2h · 2h–4h · ₩1,000) — 번역 사전 없이 4개 언어에서 그대로 읽힌다."""
-    p = p or pricing()
-    out = []
-    prev = 0
+    rows, prev = [], 0
     for h, won in p['steps']:
         span = ('%dh – %dh' % (prev, h)) if prev else ('~ %dh' % h)
-        out.append('<tr><td>%s</td><td class="w">₩%s</td></tr>' % (span, '{:,}'.format(int(won))))
+        rows.append('<tr><td>%s</td><td class="w">%s</td></tr>' % (span, _w(won)))
         prev = h
-    return ''.join(out)
+    h0, w0 = p['steps'][0]
+    hl = (_hl('처음', '%dh · %s' % (h0, _w(w0)), '짧게 맡겨도 부담 없이')
+          + _hl('하루 최대', _w(p['steps'][-1][1]), '하루가 지나면 요금표가 처음부터 다시 적용됩니다')
+          + _hl('경계 유예', '%d<span>분</span>' % p['grace_min'], '시간 구간이 바뀌어도 유예 시간 안에 찾으면 앞 구간 요금입니다')
+          + _hl('최대 보관', '%d<span>시간</span>' % p['max_h'], '보관함 키오스크에서 결제합니다'))
+    thead = '<th>보관 시간</th><th style="text-align:right">요금</th>'
+    return _block('작은 칸·큰 칸 모두 같은 요금입니다.', thead, ''.join(rows), hl)
+
+
+def price_block_html(p=None):
+    p = p or pricing()
+    return _kiosk_block(p) if p.get('kind') == 'kiosk' else _steps_block(p)
 
 
 def apply(html, path=''):
@@ -124,13 +200,7 @@ def apply(html, path=''):
         html = _FOOT_RE.sub(lambda m: m.group(1) + '<li><a href="/locker">LOCKER · 물품보관함</a></li>' + m.group(2),
                             html, count=1)
     if _PRICE_MARK in html:
-        p = pricing()
-        html = html.replace(_PRICE_MARK, price_rows_html(p), 1)
-        h0, w0 = p['steps'][0]
-        html = html.replace('<!--MP_LOCKER_FIRST-->', '%dh · ₩%s' % (h0, '{:,}'.format(w0)), 1)
-        html = html.replace('<!--MP_LOCKER_DAY-->', '₩%s' % '{:,}'.format(p['steps'][-1][1]), 1)
-        html = html.replace('<!--MP_LOCKER_GRACE-->', str(p['grace_min']), 1)
-        html = html.replace('<!--MP_LOCKER_MAX-->', str(p['max_h']), 1)
+        html = html.replace(_PRICE_MARK, price_block_html(), 1)
     return html
 
 
@@ -396,7 +466,7 @@ def api_locker_status():
 def admin_locker_pricing_get(request: Request):
     import admin_v2 as av
     av.get_actor(request)
-    return {'pricing': pricing(), 'default': DEFAULT_PRICING}
+    return {'pricing': pricing(), 'default': DEFAULT_PRICING, 'presets': PRESETS}
 
 
 @locker_router.put('/admin/api/locker/pricing')
@@ -404,7 +474,10 @@ async def admin_locker_pricing_put(request: Request):
     import admin_v2 as av
     actor = av.get_actor(request)
     av.need(actor, av.RANK['MANAGER'], '물품보관함 요금 변경')
-    v = _valid_pricing(await request.json())
+    body = await request.json()
+    if isinstance(body, dict) and body.get('preset') in PRESETS:     # {"preset": "m1"} — 키오스크 요금이 바뀐 뒤 전환
+        body = PRESETS[body['preset']]
+    v = _valid_pricing(body)
     if not v:
         return JSONResponse({'ok': False, 'error': '요금표 형식이 올바르지 않습니다'}, status_code=400)
     av._setting_put(PRICING_KEY, v, actor['name'])

@@ -285,3 +285,15 @@ def test_space_page_says_332_not_404():
     for lang in ('en', 'ja', 'zh'):
         d = json.loads((ROOT / 'i18n' / f'{lang}.json').read_text(encoding='utf-8'))
         assert '332 물품보관함' in d and '404 물품보관함' not in d
+
+
+def test_locker_photos_exist_with_webp_and_no_exif():
+    import re as _re
+    h = _page()
+    paths = sorted(set(_re.findall(r'/space/(locker-[a-z]+)\.jpg', h)))
+    assert {'locker-building', 'locker-hall', 'locker-row', 'locker-kiosk', 'locker-entrance'} <= set(paths)
+    for n in paths:
+        jpg, webp = ROOT / 'static' / 'space' / f'{n}.jpg', ROOT / 'static' / 'space' / f'{n}.webp'
+        assert jpg.exists() and webp.exists(), n
+        assert jpg.stat().st_size < 400 * 1024, n           # 페이지 무게
+        assert b'Exif\x00\x00' not in jpg.read_bytes()[:65536], n   # 촬영 위치·기기 정보(EXIF) 미포함

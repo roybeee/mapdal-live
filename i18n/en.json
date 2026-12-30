@@ -2301,5 +2301,18 @@
 "기본 시간이 지나면 시간마다 붙습니다": "Charged per hour after the base time",
 "보관함 키오스크에서 결제합니다": "Pay at the locker kiosk",
 "키오스크에서 결제하고 짐을 넣습니다": "Pay at the kiosk and put your bags in",
-"키오스크에 비밀번호를 넣어 문을 열고 짐을 찾습니다": "Enter your PIN at the kiosk to open the door and pick up your bags"
+"키오스크에 비밀번호를 넣어 문을 열고 짐을 찾습니다": "Enter your PIN at the kiosk to open the door and pick up your bags",
+"맵달SEOUL 건물 정면": "Front of the MAPDAL SEOUL building",
+"1층 보관함": "Lockers on 1F",
+"1층 맵달STATION 홀 벽면을 따라 보관함이 있습니다. 작은 칸과 캐리어가 들어가는 큰 칸이 있습니다.": "The lockers line the walls of the 1F MAPDAL STATION hall. There are small lockers and large ones that fit a suitcase.",
+"1층 맵달STATION 홀 벽면의 물품보관함": "Lockers along the wall of the 1F MAPDAL STATION hall",
+"1층 맵달STATION 홀": "1F MAPDAL STATION hall",
+"벽면을 따라 이어진 보관함 칸": "Locker compartments along the wall",
+"벽면을 따라 이어진 보관함": "Lockers along the wall",
+"보관함 키오스크 화면과 결제기": "Locker kiosk screen and payment terminal",
+"키오스크에서 칸 선택·결제": "Choose a locker and pay at the kiosk",
+"맵달SEOUL 1층 입구": "MAPDAL SEOUL 1F entrance",
+"건물 정면 1층 입구로 들어옵니다": "Enter through the 1F entrance at the front of the building",
+"복도를 지나 1층 맵달STATION 홀로 들어갑니다": "Walk down the corridor into the 1F MAPDAL STATION hall",
+"홀 벽면의 키오스크에서 빈 칸을 고릅니다": "Pick a free locker at a kiosk on the hall wall"
 }
